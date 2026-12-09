@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Literal
 
 from ..parsers.parsers import BasicParser
 
@@ -23,7 +24,7 @@ class ListOutput(BasicOutput):
     def __init__(
         self,
         parser: BasicParser,
-        raw_type: str,  # ["text", "json"] removed Literal for old python
+        raw_type: Literal["text", "json"],
         json_searchpath: list | None = None,
         data: list | None = None,
         is_async: bool = False,

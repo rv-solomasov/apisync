@@ -24,8 +24,8 @@ class PandasParser(BasicParser):
     def parse(self, data):
         try:
             return pd.DataFrame(data)
-        except ValueError:
-            raise ValueError("Cannot convert data to a dataframe")
+        except ValueError as e:
+            raise ValueError("Cannot convert data to a dataframe") from e
 
 
 class DummyParser(BasicParser):
