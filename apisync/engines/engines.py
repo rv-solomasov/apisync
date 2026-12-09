@@ -57,22 +57,21 @@ class RestEngine(BasicEngine):
             await asyncio.gather(*tasks)
 
     async def define_task(self, param_value, semaphore, lock, session):
-        async with (
-            semaphore,
-            session.get(
+        async with semaphore:
+            new_data = None
+            async with session.get(
                 self.static_url, params={self.param_name: param_value}
-            ) as response,
-        ):
-            if response.status == 200:
-                if self.output.raw_type == "text":
-                    new_data = await response.text()
-                else:
-                    new_data = await response.json()
-            if (lock is not None) and new_data:
-                async with lock:
+            ) as response:
+                if response.status == 200:
+                    if self.output.raw_type == "text":
+                        new_data = await response.text()
+                    else:
+                        new_data = await response.json()
+                if (lock is not None) and new_data:
+                    async with lock:
+                        self.output.set_data(new_data)
+                elif new_data:
                     self.output.set_data(new_data)
-            elif new_data:
-                self.output.set_data(new_data)
 
     async def check_auth(self, session):
         async with session.get(self.static_url) as check_response:
