@@ -67,11 +67,11 @@ class RestEngine(BasicEngine):
                         new_data = await response.text()
                     else:
                         new_data = await response.json()
-                if (lock is not None) and new_data:
-                    async with lock:
-                        self.output.set_data(new_data)
-                elif new_data:
+            if (lock is not None) and new_data:
+                async with lock:
                     self.output.set_data(new_data)
+            elif new_data:
+                self.output.set_data(new_data)
 
     async def check_auth(self, session):
         async with session.get(self.static_url) as check_response:
@@ -119,11 +119,11 @@ class MultiRestEngine(BasicEngine):
                         new_data = await response.text()
                     else:
                         new_data = await response.json()
-                if (lock is not None) and new_data:
-                    async with lock:
-                        self.output.set_data(new_data)
-                elif new_data:
+            if (lock is not None) and new_data:
+                async with lock:
                     self.output.set_data(new_data)
+            elif new_data:
+                self.output.set_data(new_data)
 
     async def check_auth(self, session):
         async with session.get(
