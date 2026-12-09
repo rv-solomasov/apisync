@@ -1,10 +1,11 @@
 from abc import ABC, abstractmethod
+
 import pandas as pd
 
 
 class BasicParser(ABC):
     @abstractmethod
-    def parse(self):
+    def parse(self, data):
         pass
 
 
@@ -23,8 +24,8 @@ class PandasParser(BasicParser):
     def parse(self, data):
         try:
             return pd.DataFrame(data)
-        except:
-            raise ValueError("Cannot convert to a dataframe")
+        except ValueError as e:
+            raise ValueError("Cannot convert data to a dataframe") from e
 
 
 class DummyParser(BasicParser):
