@@ -1,0 +1,16 @@
+{
+  "recommendations": [
+    "ms-vscode-remote.remote-ssh",
+    "ms-vscode-remote.remote-wsl",
+    "ms-azuretools.vscode-containers",
+    "redhat.vscode-yaml",
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "mtxr.sqltools",
+    "ultram4rine.sqltools-clickhouse-driver",
+    "mikestead.dotenv",
+    "eamodio.gitlens",
+    "github.vscode-github-actions",
+    "editorconfig.editorconfig"
+  ]
+}

@@ -1,0 +1,23 @@
+# Normalize all text files to LF in the repo AND in the working tree,
+# regardless of the OS or the user's core.autocrlf setting.
+* text=auto eol=lf
+
+# Shell scripts must be LF or they break on Linux ("bad interpreter: ^M").
+*.sh text eol=lf
+
+# Windows batch files need CRLF to run reliably in cmd.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.parquet binary
+*.db binary
+*.sqlite binary
