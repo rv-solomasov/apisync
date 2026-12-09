@@ -5,7 +5,7 @@ import pandas as pd
 
 class BasicParser(ABC):
     @abstractmethod
-    def parse(self, **kwargs):
+    def parse(self, data):
         pass
 
 

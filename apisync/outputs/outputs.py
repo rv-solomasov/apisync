@@ -3,9 +3,11 @@ from typing import Literal
 
 from ..parsers.parsers import BasicParser
 
+RawType = Literal["text", "json"]
+
 
 class BasicOutput(ABC):
-    raw_type: str
+    raw_type: RawType
 
     @abstractmethod
     def is_async(self) -> bool:
@@ -24,7 +26,7 @@ class ListOutput(BasicOutput):
     def __init__(
         self,
         parser: BasicParser,
-        raw_type: Literal["text", "json"],
+        raw_type: RawType = "json",
         json_searchpath: list | None = None,
         data: list | None = None,
         is_async: bool = False,
