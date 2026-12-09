@@ -2,14 +2,12 @@
   // Project-level settings: travel with the repo across Windows / WSL / Remote-SSH.
   // Only portable settings here. No interpreter paths or terminal profiles,
   // because those differ per OS (.venv\Scripts vs .venv/bin).
-
   // Line endings and whitespace
   "files.eol": "\n",
   "files.encoding": "utf8",
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,
   "files.trimTrailingWhitespace": true,
-
   // Formatting
   "editor.formatOnSave": true,
   "[python]": {
@@ -27,7 +25,14 @@
     // Two trailing spaces are a line break in Markdown, so keep them.
     "files.trimTrailingWhitespace": false
   },
-
+  // Linting: ruff owns lint rules, Pylance only does type checking.
+  // These checks duplicate ruff's F401 / F841 / F821, so Pylance's copies are off.
+  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportUnusedImport": "none",
+    "reportUnusedVariable": "none",
+    "reportUndefinedVariable": "none"
+  },
   // Hide generated clutter from the explorer
   "files.exclude": {
     "**/__pycache__": true,
