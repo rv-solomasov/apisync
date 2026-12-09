@@ -1,12 +1,12 @@
-from ..outputs.outputs import BasicOutput
-import aiohttp
 import asyncio
-
 from abc import ABC, abstractmethod
+
+import aiohttp
+
+from ..outputs.outputs import BasicOutput
 
 
 class BasicEngine(ABC):
-
     @abstractmethod
     async def check_auth(self) -> bool:
         pass
@@ -57,20 +57,22 @@ class RestEngine(BasicEngine):
             await asyncio.gather(*tasks)
 
     async def define_task(self, param_value, semaphore, lock, session):
-        async with semaphore:
-            async with session.get(
+        async with (
+            semaphore,
+            session.get(
                 self.static_url, params={self.param_name: param_value}
-            ) as response:
-                if response.status == 200:
-                    if self.output.raw_type == "text":
-                        new_data = await response.text()
-                    else:
-                        new_data = await response.json()
-                if (lock is not None) and new_data:
-                    async with lock:
-                        self.output.set_data(new_data)
-                elif new_data:
+            ) as response,
+        ):
+            if response.status == 200:
+                if self.output.raw_type == "text":
+                    new_data = await response.text()
+                else:
+                    new_data = await response.json()
+            if (lock is not None) and new_data:
+                async with lock:
                     self.output.set_data(new_data)
+            elif new_data:
+                self.output.set_data(new_data)
 
     async def check_auth(self, session):
         async with session.get(self.static_url) as check_response:
@@ -90,7 +92,7 @@ class MultiRestEngine(BasicEngine):
         url_list: list,
         output: BasicOutput,
         concurrency: int = 5,
-        request_kwargs: dict = {},
+        request_kwargs: dict | None = None,
     ):
         self.url_list = url_list
         self.concurrency = concurrency
@@ -112,7 +114,7 @@ class MultiRestEngine(BasicEngine):
     async def define_task(self, url, semaphore, lock, session):
         async with semaphore:
             new_data = None
-            async with session.get(url, **self.request_kwargs) as response:
+            async with session.get(url, **(self.request_kwargs or {})) as response:
                 if response.status == 200:
                     if self.output.raw_type == "text":
                         new_data = await response.text()
@@ -126,7 +128,7 @@ class MultiRestEngine(BasicEngine):
 
     async def check_auth(self, session):
         async with session.get(
-            self.url_list[0], **self.request_kwargs
+            self.url_list[0], **(self.request_kwargs or {})
         ) as check_response:
             return check_response.status == 200
 

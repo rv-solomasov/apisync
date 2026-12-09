@@ -1,14 +1,17 @@
-from ..parsers.parsers import BasicParser
 from abc import ABC, abstractmethod
+
+from ..parsers.parsers import BasicParser
 
 
 class BasicOutput(ABC):
+    raw_type: str
+
     @abstractmethod
     def is_async(self) -> bool:
         pass
 
     @abstractmethod
-    def set_data(self):
+    def set_data(self, new_data=None):
         pass
 
     @abstractmethod
@@ -21,8 +24,8 @@ class ListOutput(BasicOutput):
         self,
         parser: BasicParser,
         raw_type: str,  # ["text", "json"] removed Literal for old python
-        json_searchpath: list = [],
-        data: list = None,
+        json_searchpath: list | None = None,
+        data: list | None = None,
         is_async: bool = False,
     ):
         self.__is_async = is_async
@@ -55,7 +58,7 @@ class ListOutput(BasicOutput):
         return temp_data
 
     def get_data(self):
-        return self.parser.parse(self.data)
+        return self.parser.parse(data=self.data)
 
     def is_async(self) -> bool:
         return self.__is_async
@@ -70,6 +73,8 @@ class ListOutput(BasicOutput):
         return flat_list
 
     def extract_dict_data(self, dict_data):
+        if not self.json_searchpath:
+            return dict_data
         temp_searchpath = self.json_searchpath[::-1]
         extracted_data = dict_data.copy()
         while len(temp_searchpath) > 0:
