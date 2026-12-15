@@ -78,8 +78,7 @@ class RestEngine(BasicEngine):
             return check_response.status == 200
 
     def execute(self):
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(self.gather_tasks())
+        asyncio.run(self.gather_tasks())
 
     def show(self):
         return self.output.get_data()
@@ -132,8 +131,7 @@ class MultiRestEngine(BasicEngine):
             return check_response.status == 200
 
     def execute(self):
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(self.gather_tasks())
+        asyncio.run(self.gather_tasks())
 
     def show(self):
         return self.output.get_data()
