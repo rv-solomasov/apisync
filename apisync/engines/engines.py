@@ -67,10 +67,10 @@ class RestEngine(BasicEngine):
                         new_data = await response.text()
                     else:
                         new_data = await response.json()
-            if (lock is not None) and new_data:
+            if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
-            elif new_data:
+            elif new_data is not None:
                 self.output.set_data(new_data)
 
     async def check_auth(self, session):
@@ -78,8 +78,7 @@ class RestEngine(BasicEngine):
             return check_response.status == 200
 
     def execute(self):
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(self.gather_tasks())
+        asyncio.run(self.gather_tasks())
 
     def show(self):
         return self.output.get_data()
@@ -119,10 +118,10 @@ class MultiRestEngine(BasicEngine):
                         new_data = await response.text()
                     else:
                         new_data = await response.json()
-            if (lock is not None) and new_data:
+            if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
-            elif new_data:
+            elif new_data is not None:
                 self.output.set_data(new_data)
 
     async def check_auth(self, session):
@@ -132,8 +131,7 @@ class MultiRestEngine(BasicEngine):
             return check_response.status == 200
 
     def execute(self):
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(self.gather_tasks())
+        asyncio.run(self.gather_tasks())
 
     def show(self):
         return self.output.get_data()

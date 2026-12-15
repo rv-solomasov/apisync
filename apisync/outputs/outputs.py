@@ -39,7 +39,7 @@ class ListOutput(BasicOutput):
 
     def set_data(self, new_data=None):
         processed_data = self.process_data(new_data)
-        if processed_data:
+        if processed_data is not None:
             if isinstance(processed_data, list):
                 if self.data:
                     self.data.extend(processed_data)
