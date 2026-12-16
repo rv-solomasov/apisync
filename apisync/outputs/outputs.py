@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Literal
+from typing import Any, Literal
 
 from ..parsers.parsers import BasicParser
 
@@ -18,7 +18,7 @@ class BasicOutput(ABC):
         pass
 
     @abstractmethod
-    def get_data(self):
+    def get_data(self) -> Any:
         pass
 
 

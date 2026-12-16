@@ -1,5 +1,6 @@
 import asyncio
 from abc import ABC, abstractmethod
+from typing import Any
 
 import aiohttp
 
@@ -24,7 +25,7 @@ class BasicEngine(ABC):
         pass
 
     @abstractmethod
-    def show(self):
+    def show(self) -> Any:
         pass
 
 
