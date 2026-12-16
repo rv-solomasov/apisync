@@ -46,10 +46,7 @@ class RestEngine(BasicEngine):
     async def gather_tasks(self):
         async with aiohttp.ClientSession() as session:
             semaphore = asyncio.Semaphore(self.concurrency)
-            if not self.output.is_async():
-                lock = asyncio.Lock()
-            else:
-                lock = None
+            lock = asyncio.Lock() if not self.output.is_async() else None
             tasks = [
                 self.define_task(param_value, semaphore, lock, session)
                 for param_value in self.param_range
@@ -100,13 +97,8 @@ class MultiRestEngine(BasicEngine):
     async def gather_tasks(self):
         async with aiohttp.ClientSession() as session:
             semaphore = asyncio.Semaphore(self.concurrency)
-            if not self.output.is_async():
-                lock = asyncio.Lock()
-            else:
-                lock = None
-            tasks = [
-                self.define_task(url, semaphore, lock, session) for url in self.url_list
-            ]
+            lock = asyncio.Lock() if not self.output.is_async() else None
+            tasks = [self.define_task(url, semaphore, lock, session) for url in self.url_list]
             await asyncio.gather(*tasks)
 
     async def define_task(self, url, semaphore, lock, session):
@@ -125,9 +117,7 @@ class MultiRestEngine(BasicEngine):
                 self.output.set_data(new_data)
 
     async def check_auth(self, session):
-        async with session.get(
-            self.url_list[0], **(self.request_kwargs or {})
-        ) as check_response:
+        async with session.get(self.url_list[0], **(self.request_kwargs or {})) as check_response:
             return check_response.status == 200
 
     def execute(self):
