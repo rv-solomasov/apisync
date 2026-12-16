@@ -1,1 +1,3 @@
-from .outputs import *
+from .outputs import ListOutput
+
+__all__ = ["ListOutput"]
