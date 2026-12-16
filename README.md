@@ -29,10 +29,20 @@ Each piece has an abstract base class (`BasicEngine`, `BasicOutput`,
 
 ## Install
 
+Requires Python 3.13+. The easiest way is [uv](https://docs.astral.sh/uv/):
+
 ```sh
 git clone https://github.com/rv-solomasov/apisync.git
 cd apisync
-pip install aiohttp pandas
+uv sync               # creates .venv, installs apisync + dev tools from uv.lock
+uv run python example.py
+```
+
+Or with plain pip:
+
+```sh
+pip install -e .                # library only
+pip install -e . --group dev    # plus pytest/ruff (pip 25.1+)
 ```
 
 ## Usage
@@ -47,13 +57,13 @@ from apisync import create_pull
 pull = create_pull(
     api_type="rest",
     output_type="list",
-    parser_type="pandas",          # get a DataFrame back
+    parser_type="pandas",  # get a DataFrame back
     response_type="json",
     engine_kwargs={
         "static_url": "https://api.restful-api.dev/objects",
         "param_name": "id",
         "param_range": [1, 2, 3],
-        "concurrency": 5,          # max requests in flight
+        "concurrency": 5,  # max requests in flight
     },
 )
 
