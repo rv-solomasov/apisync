@@ -14,12 +14,12 @@ def make_engine(param_range):
     )
 
 
-def test_three_params_give_three_records(mock_http):
+async def test_three_params_give_three_records(mock_http):
     for i in (1, 2, 3):
         mock_http.get(f"{URL}?id={i}", status=200, payload={"id": i})
 
     engine = make_engine([1, 2, 3])
-    engine.execute()
+    await engine.gather_tasks()
 
     records = engine.show()
     assert len(records) == 3
