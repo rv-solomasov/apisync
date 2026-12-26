@@ -66,8 +66,12 @@ class RestEngine(BasicEngine):
                             new_data = await response.text()
                         else:
                             new_data = await response.json()
-            except aiohttp.ClientConnectionError:
-                pass  # Add logging entry
+            except (
+                aiohttp.ClientConnectionError,
+                aiohttp.ClientPayloadError,
+            ):
+                # TODO: Add logging entry
+                pass
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
@@ -108,12 +112,19 @@ class MultiRestEngine(BasicEngine):
     async def define_task(self, url, semaphore, lock, session):
         async with semaphore:
             new_data = None
-            async with session.get(url, **(self.request_kwargs or {})) as response:
-                if response.status == 200:
-                    if self.output.raw_type == "text":
-                        new_data = await response.text()
-                    else:
-                        new_data = await response.json()
+            try:
+                async with session.get(url, **(self.request_kwargs or {})) as response:
+                    if response.status == 200:
+                        if self.output.raw_type == "text":
+                            new_data = await response.text()
+                        else:
+                            new_data = await response.json()
+            except (
+                aiohttp.ClientConnectionError,
+                aiohttp.ClientPayloadError,
+            ):
+                # TODO: Add logging entry
+                pass
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
