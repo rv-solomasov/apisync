@@ -37,15 +37,18 @@ class RestEngine(BasicEngine):
         param_range: list,
         output: BasicOutput,
         concurrency: int = 5,
+        timeout: int = 5 * 60,
     ):
         self.static_url = static_url
         self.param_name = param_name
         self.param_range = param_range
         self.concurrency = concurrency
         self.output = output
+        self.timeout = timeout
 
     async def gather_tasks(self):
-        async with aiohttp.ClientSession() as session:
+        timeout = aiohttp.ClientTimeout(total=self.timeout)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None
             tasks = [
@@ -95,15 +98,18 @@ class MultiRestEngine(BasicEngine):
         url_list: list,
         output: BasicOutput,
         concurrency: int = 5,
+        timeout: int = 5 * 60,
         request_kwargs: dict | None = None,
     ):
         self.url_list = url_list
         self.concurrency = concurrency
         self.output = output
         self.request_kwargs = request_kwargs
+        self.timeout = timeout
 
     async def gather_tasks(self):
-        async with aiohttp.ClientSession() as session:
+        timeout = aiohttp.ClientTimeout(total=self.timeout)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None
             tasks = [self.define_task(url, semaphore, lock, session) for url in self.url_list]
