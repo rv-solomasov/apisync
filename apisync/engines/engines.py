@@ -37,15 +37,18 @@ class RestEngine(BasicEngine):
         param_range: list,
         output: BasicOutput,
         concurrency: int = 5,
+        timeout: int = 45,
     ):
         self.static_url = static_url
         self.param_name = param_name
         self.param_range = param_range
         self.concurrency = concurrency
         self.output = output
+        self.timeout = timeout
 
     async def gather_tasks(self):
-        async with aiohttp.ClientSession() as session:
+        timeout = aiohttp.ClientTimeout(total=self.timeout)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None
             tasks = [
@@ -57,14 +60,22 @@ class RestEngine(BasicEngine):
     async def define_task(self, param_value, semaphore, lock, session):
         async with semaphore:
             new_data = None
-            async with session.get(
-                self.static_url, params={self.param_name: param_value}
-            ) as response:
-                if response.status == 200:
-                    if self.output.raw_type == "text":
-                        new_data = await response.text()
-                    else:
-                        new_data = await response.json()
+            try:
+                async with session.get(
+                    self.static_url, params={self.param_name: param_value}
+                ) as response:
+                    if response.status == 200:
+                        if self.output.raw_type == "text":
+                            new_data = await response.text()
+                        else:
+                            new_data = await response.json()
+            except (
+                aiohttp.ClientConnectionError,
+                aiohttp.ClientPayloadError,
+                TimeoutError,
+            ):
+                # TODO: Add logging entry
+                pass
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
@@ -88,15 +99,18 @@ class MultiRestEngine(BasicEngine):
         url_list: list,
         output: BasicOutput,
         concurrency: int = 5,
+        timeout: int = 45,
         request_kwargs: dict | None = None,
     ):
         self.url_list = url_list
         self.concurrency = concurrency
         self.output = output
         self.request_kwargs = request_kwargs
+        self.timeout = timeout
 
     async def gather_tasks(self):
-        async with aiohttp.ClientSession() as session:
+        timeout = aiohttp.ClientTimeout(total=self.timeout)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None
             tasks = [self.define_task(url, semaphore, lock, session) for url in self.url_list]
@@ -105,12 +119,20 @@ class MultiRestEngine(BasicEngine):
     async def define_task(self, url, semaphore, lock, session):
         async with semaphore:
             new_data = None
-            async with session.get(url, **(self.request_kwargs or {})) as response:
-                if response.status == 200:
-                    if self.output.raw_type == "text":
-                        new_data = await response.text()
-                    else:
-                        new_data = await response.json()
+            try:
+                async with session.get(url, **(self.request_kwargs or {})) as response:
+                    if response.status == 200:
+                        if self.output.raw_type == "text":
+                            new_data = await response.text()
+                        else:
+                            new_data = await response.json()
+            except (
+                aiohttp.ClientConnectionError,
+                aiohttp.ClientPayloadError,
+                TimeoutError,
+            ):
+                # TODO: Add logging entry
+                pass
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
