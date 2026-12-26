@@ -47,7 +47,7 @@ class RestEngine(BasicEngine):
         self.timeout = timeout
 
     async def gather_tasks(self):
-        timeout = aiohttp.ClientTimeout(total=self.timeout, sock_connect=self.timeout // 3)
+        timeout = aiohttp.ClientTimeout(total=self.timeout)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None
@@ -109,7 +109,7 @@ class MultiRestEngine(BasicEngine):
         self.timeout = timeout
 
     async def gather_tasks(self):
-        timeout = aiohttp.ClientTimeout(total=self.timeout, sock_connect=self.timeout // 3)
+        timeout = aiohttp.ClientTimeout(total=self.timeout)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None

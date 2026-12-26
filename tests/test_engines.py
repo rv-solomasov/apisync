@@ -144,7 +144,7 @@ def test_custom_timeout_reaches_aiohttp(mock_http, monkeypatch):
     engine.execute()
 
     assert len(session_kwargs) == 1
-    assert session_kwargs[0]["timeout"] == aiohttp.ClientTimeout(total=17, sock_connect=5)
+    assert session_kwargs[0]["timeout"] == aiohttp.ClientTimeout(total=17)
     assert sorted(r["id"] for r in engine.show()) == [1, 2, 3]
 
 
@@ -181,5 +181,5 @@ def test_custom_timeout_reaches_aiohttp_multirest(mock_http, monkeypatch):
     engine.execute()
 
     assert len(session_kwargs) == 1
-    assert session_kwargs[0]["timeout"] == aiohttp.ClientTimeout(total=17, sock_connect=5)
+    assert session_kwargs[0]["timeout"] == aiohttp.ClientTimeout(total=17)
     assert sorted(r["id"] for r in engine.show()) == [1, 2, 3]
