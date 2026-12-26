@@ -1,3 +1,4 @@
+import aiohttp
 from aiohttp import ClientConnectionError
 
 from apisync.engines.engines import MultiRestEngine, RestEngine
@@ -93,3 +94,92 @@ def test_connection_error_is_skipped_multirest(mock_http):
 
     records = engine.show()
     assert sorted(r["id"] for r in records) == [1, 3]
+
+
+def capture_session_kwargs(monkeypatch):
+    """Record the keyword arguments each aiohttp.ClientSession is created with."""
+    captured = []
+    real_session = aiohttp.ClientSession
+
+    def recording_session(*args, **kwargs):
+        captured.append(kwargs)
+        return real_session(*args, **kwargs)  # still a real session
+
+    monkeypatch.setattr(aiohttp, "ClientSession", recording_session)
+    return captured
+
+
+def test_timeout_is_skipped(mock_http):
+    mock_http.get(f"{URL}?id=1", status=200, payload={"id": 1})
+    mock_http.get(f"{URL}?id=2", exception=TimeoutError("Test Timeout"))
+    mock_http.get(f"{URL}?id=3", status=200, payload={"id": 3})
+
+    engine = make_engine()
+    engine.execute()  # must not raise
+
+    records = engine.show()
+    assert sorted(r["id"] for r in records) == [1, 3]
+
+
+def test_default_timeout():
+    engine = make_engine()  # built without the timeout argument
+
+    assert engine.timeout == 45
+
+
+def test_custom_timeout_reaches_aiohttp(mock_http, monkeypatch):
+    # aioresponses replaces the layer where aiohttp's timeout clock runs, so a real
+    # timeout cannot fire here: check the value handed to aiohttp instead.
+    session_kwargs = capture_session_kwargs(monkeypatch)
+    for i in (1, 2, 3):
+        mock_http.get(f"{URL}?id={i}", status=200, payload={"id": i})
+
+    engine = RestEngine(
+        static_url=URL,
+        param_name="id",
+        param_range=[1, 2, 3],
+        output=ListOutput(parser=DummyParser()),
+        timeout=17,
+    )
+    engine.execute()
+
+    assert len(session_kwargs) == 1
+    assert session_kwargs[0]["timeout"] == aiohttp.ClientTimeout(total=17, sock_connect=5)
+    assert sorted(r["id"] for r in engine.show()) == [1, 2, 3]
+
+
+def test_timeout_is_skipped_multirest(mock_http):
+    mock_http.get(f"{URL}?id=1", status=200, payload={"id": 1})
+    mock_http.get(f"{URL}?id=2", exception=TimeoutError("Test Timeout"))
+    mock_http.get(f"{URL}?id=3", status=200, payload={"id": 3})
+
+    engine = make_multi_engine()
+    engine.execute()  # must not raise
+
+    records = engine.show()
+    assert sorted(r["id"] for r in records) == [1, 3]
+
+
+def test_default_timeout_multirest():
+    engine = make_multi_engine()  # built without the timeout argument
+
+    assert engine.timeout == 45
+
+
+def test_custom_timeout_reaches_aiohttp_multirest(mock_http, monkeypatch):
+    # aioresponses replaces the layer where aiohttp's timeout clock runs, so a real
+    # timeout cannot fire here: check the value handed to aiohttp instead.
+    session_kwargs = capture_session_kwargs(monkeypatch)
+    for i in (1, 2, 3):
+        mock_http.get(f"{URL}?id={i}", status=200, payload={"id": i})
+
+    engine = MultiRestEngine(
+        url_list=[f"{URL}?id={i}" for i in (1, 2, 3)],
+        output=ListOutput(parser=DummyParser()),
+        timeout=17,
+    )
+    engine.execute()
+
+    assert len(session_kwargs) == 1
+    assert session_kwargs[0]["timeout"] == aiohttp.ClientTimeout(total=17, sock_connect=5)
+    assert sorted(r["id"] for r in engine.show()) == [1, 2, 3]

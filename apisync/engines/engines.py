@@ -37,7 +37,7 @@ class RestEngine(BasicEngine):
         param_range: list,
         output: BasicOutput,
         concurrency: int = 5,
-        timeout: int = 5 * 60,
+        timeout: int = 45,
     ):
         self.static_url = static_url
         self.param_name = param_name
@@ -47,7 +47,7 @@ class RestEngine(BasicEngine):
         self.timeout = timeout
 
     async def gather_tasks(self):
-        timeout = aiohttp.ClientTimeout(total=self.timeout)
+        timeout = aiohttp.ClientTimeout(total=self.timeout, sock_connect=self.timeout // 3)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None
@@ -72,6 +72,7 @@ class RestEngine(BasicEngine):
             except (
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,
+                TimeoutError,
             ):
                 # TODO: Add logging entry
                 pass
@@ -98,7 +99,7 @@ class MultiRestEngine(BasicEngine):
         url_list: list,
         output: BasicOutput,
         concurrency: int = 5,
-        timeout: int = 5 * 60,
+        timeout: int = 45,
         request_kwargs: dict | None = None,
     ):
         self.url_list = url_list
@@ -108,7 +109,7 @@ class MultiRestEngine(BasicEngine):
         self.timeout = timeout
 
     async def gather_tasks(self):
-        timeout = aiohttp.ClientTimeout(total=self.timeout)
+        timeout = aiohttp.ClientTimeout(total=self.timeout, sock_connect=self.timeout // 3)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             semaphore = asyncio.Semaphore(self.concurrency)
             lock = asyncio.Lock() if not self.output.is_async() else None
@@ -128,6 +129,7 @@ class MultiRestEngine(BasicEngine):
             except (
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,
+                TimeoutError,
             ):
                 # TODO: Add logging entry
                 pass
