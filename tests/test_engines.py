@@ -5,21 +5,20 @@ from apisync.outputs.outputs import ListOutput
 from apisync.parsers.parsers import DummyParser
 
 URL = "https://api.example.test/objects"
-URL_LIST = [f"{URL}?id={i}" for i in (1, 2, 3)]
 
 
-def make_engine(param_range):
+def make_engine():
     return RestEngine(
         static_url=URL,
         param_name="id",
-        param_range=param_range,
+        param_range=[1, 2, 3],
         output=ListOutput(parser=DummyParser()),
     )
 
 
 def make_multi_engine():
     return MultiRestEngine(
-        url_list=URL_LIST,
+        url_list=[f"{URL}?id={i}" for i in (1, 2, 3)],
         output=ListOutput(parser=DummyParser()),
     )
 
@@ -28,7 +27,7 @@ async def test_three_params_give_three_records(mock_http):
     for i in (1, 2, 3):
         mock_http.get(f"{URL}?id={i}", status=200, payload={"id": i})
 
-    engine = make_engine([1, 2, 3])
+    engine = make_engine()
     await engine.gather_tasks()
 
     records = engine.show()
@@ -41,7 +40,7 @@ def test_500_response_is_skipped(mock_http):
     mock_http.get(f"{URL}?id=2", status=500, body="Internal Server Error")
     mock_http.get(f"{URL}?id=3", status=200, payload={"id": 3})
 
-    engine = make_engine([1, 2, 3])
+    engine = make_engine()
     engine.execute()  # must not raise
 
     records = engine.show()
@@ -53,7 +52,7 @@ def test_connection_error_is_skipped(mock_http):
     mock_http.get(f"{URL}?id=2", exception=ClientConnectionError("Test Connection Refused"))
     mock_http.get(f"{URL}?id=3", status=200, payload={"id": 3})
 
-    engine = make_engine([1, 2, 3])
+    engine = make_engine()
     engine.execute()  # must not raise
 
     records = engine.show()
