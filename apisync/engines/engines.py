@@ -1,10 +1,13 @@
 import asyncio
+import logging
 from abc import ABC, abstractmethod
 from typing import Any
 
 import aiohttp
 
 from ..outputs.outputs import BasicOutput
+
+logger = logging.getLogger(__name__)
 
 
 class BasicEngine(ABC):
@@ -69,6 +72,14 @@ class RestEngine(BasicEngine):
                             new_data = await response.text()
                         else:
                             new_data = await response.json()
+                    else:
+                        logger.warning(
+                            "Request failed with status %s: %s (%s=%s)",
+                            response.status,
+                            self.static_url,
+                            self.param_name,
+                            param_value,
+                        )
             except (
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,
