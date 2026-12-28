@@ -1,10 +1,14 @@
 import asyncio
+import logging
 from abc import ABC, abstractmethod
 from typing import Any
 
 import aiohttp
+import yarl
 
 from ..outputs.outputs import BasicOutput
+
+logger = logging.getLogger(__name__)
 
 
 class BasicEngine(ABC):
@@ -60,22 +64,31 @@ class RestEngine(BasicEngine):
     async def define_task(self, param_value, semaphore, lock, session):
         async with semaphore:
             new_data = None
+            url = yarl.URL(self.static_url).extend_query({self.param_name: param_value})
             try:
-                async with session.get(
-                    self.static_url, params={self.param_name: param_value}
-                ) as response:
+                async with session.get(url) as response:
                     if response.status == 200:
                         if self.output.raw_type == "text":
                             new_data = await response.text()
                         else:
                             new_data = await response.json()
+                    else:
+                        logger.warning(
+                            "Request failed with status %s: %s",
+                            response.status,
+                            response.url,
+                        )
             except (
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,
                 TimeoutError,
-            ):
-                # TODO: Add logging entry
-                pass
+            ) as e:
+                logger.warning(
+                    "Request failed with exception %s: %s (%s)",
+                    type(e).__name__,
+                    url,
+                    e,
+                )
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
@@ -84,7 +97,14 @@ class RestEngine(BasicEngine):
 
     async def check_auth(self, session):
         async with session.get(self.static_url) as check_response:
-            return check_response.status == 200
+            is_ok = check_response.status == 200
+            if not is_ok:
+                logger.warning(
+                    "Auth check failed with status %s: %s",
+                    check_response.status,
+                    check_response.url,
+                )
+            return is_ok
 
     def execute(self):
         asyncio.run(self.gather_tasks())
@@ -126,13 +146,23 @@ class MultiRestEngine(BasicEngine):
                             new_data = await response.text()
                         else:
                             new_data = await response.json()
+                    else:
+                        logger.warning(
+                            "Request failed with status %s: %s",
+                            response.status,
+                            url,
+                        )
             except (
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,
                 TimeoutError,
-            ):
-                # TODO: Add logging entry
-                pass
+            ) as e:
+                logger.warning(
+                    "Request failed with exception %s: %s (%s)",
+                    type(e).__name__,
+                    url,
+                    e,
+                )
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
@@ -140,8 +170,16 @@ class MultiRestEngine(BasicEngine):
                 self.output.set_data(new_data)
 
     async def check_auth(self, session):
-        async with session.get(self.url_list[0], **(self.request_kwargs or {})) as check_response:
-            return check_response.status == 200
+        url = self.url_list[0]
+        async with session.get(url, **(self.request_kwargs or {})) as check_response:
+            is_ok = check_response.status == 200
+            if not is_ok:
+                logger.warning(
+                    "Auth check failed with status %s: %s",
+                    check_response.status,
+                    url,
+                )
+            return is_ok
 
     def execute(self):
         asyncio.run(self.gather_tasks())
