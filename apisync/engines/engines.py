@@ -74,11 +74,9 @@ class RestEngine(BasicEngine):
                             new_data = await response.json()
                     else:
                         logger.warning(
-                            "Request failed with status %s: %s (%s=%s)",
+                            "Request failed with status %s: %s",
                             response.status,
-                            self.static_url,
-                            self.param_name,
-                            param_value,
+                            response.url,
                         )
             except (
                 aiohttp.ClientConnectionError,
@@ -137,6 +135,12 @@ class MultiRestEngine(BasicEngine):
                             new_data = await response.text()
                         else:
                             new_data = await response.json()
+                    else:
+                        logger.warning(
+                            "Request failed with status %s: %s",
+                            response.status,
+                            url,
+                        )
             except (
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,

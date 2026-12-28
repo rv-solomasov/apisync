@@ -203,3 +203,21 @@ def test_non_200_response_logged(mock_http, caplog):
     assert "500" in message
     assert URL in message
     assert "id=2" in message
+
+
+def test_non_200_response_logged_multirest(mock_http, caplog):
+    mock_http.get(f"{URL}?id=1", status=200, payload={"id": 1})
+    mock_http.get(f"{URL}?id=2", status=500, body="Internal Server Error")
+    mock_http.get(f"{URL}?id=3", status=200, payload={"id": 3})
+
+    engine = make_multi_engine()
+    engine.execute()
+
+    records = [r for r in caplog.records if r.name == "apisync.engines.engines"]
+    assert len(records) == 1  # the two successful requests stay quiet
+    record = records[0]
+    assert record.levelno == logging.WARNING
+    message = record.getMessage()
+    assert "500" in message
+    assert URL in message
+    assert "id=2" in message
