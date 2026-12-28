@@ -64,10 +64,9 @@ class RestEngine(BasicEngine):
     async def define_task(self, param_value, semaphore, lock, session):
         async with semaphore:
             new_data = None
+            url = yarl.URL(self.static_url).extend_query({self.param_name: param_value})
             try:
-                async with session.get(
-                    self.static_url, params={self.param_name: param_value}
-                ) as response:
+                async with session.get(url) as response:
                     if response.status == 200:
                         if self.output.raw_type == "text":
                             new_data = await response.text()
@@ -87,7 +86,7 @@ class RestEngine(BasicEngine):
                 logger.warning(
                     "Request failed with exception %s: %s (%s)",
                     type(e).__name__,
-                    yarl.URL(self.static_url).update_query({self.param_name: param_value}),
+                    url,
                     e,
                 )
             if (lock is not None) and (new_data is not None):
