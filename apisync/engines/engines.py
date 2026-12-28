@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 import aiohttp
+import yarl
 
 from ..outputs.outputs import BasicOutput
 
@@ -82,9 +83,13 @@ class RestEngine(BasicEngine):
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,
                 TimeoutError,
-            ):
-                # TODO: Add logging entry
-                pass
+            ) as e:
+                logger.warning(
+                    "Request failed with exception %s: %s (%s)",
+                    type(e).__name__,
+                    yarl.URL(self.static_url).update_query({self.param_name: param_value}),
+                    e,
+                )
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
@@ -93,7 +98,14 @@ class RestEngine(BasicEngine):
 
     async def check_auth(self, session):
         async with session.get(self.static_url) as check_response:
-            return check_response.status == 200
+            is_ok = check_response.status == 200
+            if not is_ok:
+                logger.warning(
+                    "Auth check failed with status %s: %s",
+                    check_response.status,
+                    check_response.url,
+                )
+            return is_ok
 
     def execute(self):
         asyncio.run(self.gather_tasks())
@@ -145,9 +157,13 @@ class MultiRestEngine(BasicEngine):
                 aiohttp.ClientConnectionError,
                 aiohttp.ClientPayloadError,
                 TimeoutError,
-            ):
-                # TODO: Add logging entry
-                pass
+            ) as e:
+                logger.warning(
+                    "Request failed with exception %s: %s (%s)",
+                    type(e).__name__,
+                    url,
+                    e,
+                )
             if (lock is not None) and (new_data is not None):
                 async with lock:
                     self.output.set_data(new_data)
@@ -155,8 +171,16 @@ class MultiRestEngine(BasicEngine):
                 self.output.set_data(new_data)
 
     async def check_auth(self, session):
-        async with session.get(self.url_list[0], **(self.request_kwargs or {})) as check_response:
-            return check_response.status == 200
+        url = self.url_list[0]
+        async with session.get(url, **(self.request_kwargs or {})) as check_response:
+            is_ok = check_response.status == 200
+            if not is_ok:
+                logger.warning(
+                    "Auth check failed with status %s: %s",
+                    check_response.status,
+                    url,
+                )
+            return is_ok
 
     def execute(self):
         asyncio.run(self.gather_tasks())
